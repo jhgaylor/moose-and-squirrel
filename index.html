@@ -34,6 +34,10 @@ posthog.init('phc_sXKabMyURiNfXrZ7WRLJC5LXKE8kbRf9snXXBeeircid', {api_host: 'htt
 </section>
 
 <main class="layout">
+  <div class="mobile-bar">
+    <input id="searchMobile" type="search" placeholder="Search episodes…" autocomplete="off">
+    <button id="openDrawer" class="btn">Filters<span class="n" id="filterCount" hidden></span></button>
+  </div>
   <aside class="filters" id="filters">
     <div class="filter-head">
       <h2>Filters</h2>
@@ -81,6 +85,9 @@ posthog.init('phc_sXKabMyURiNfXrZ7WRLJC5LXKE8kbRf9snXXBeeircid', {api_host: 'htt
 
     <button id="surprise" class="btn primary wide">🎲 Surprise me</button>
   </aside>
+  <div class="drawer-foot">
+    <button id="closeDrawer" class="btn primary">Show <span id="drawerCount"></span> episodes</button>
+  </div>
 
   <section class="results">
     <div class="results-head">
