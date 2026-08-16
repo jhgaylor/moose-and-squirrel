@@ -19,7 +19,7 @@ spec:
         - name: web
           # Pinned to an immutable sha tag by .github/workflows/build.yml on
           # every push to main; Flux picks up the manifest change and rolls.
-          image: ghcr.io/jhgaylor/moose-and-squirrel:sha-308887814dbbcbb46b8f92e38303c6a6ef225649
+          image: ghcr.io/jhgaylor/moose-and-squirrel:sha-c0b8dbf259222ec75d17a19a08199a4dec14002c
           ports:
             - containerPort: 8080
           readinessProbe:
