@@ -94,9 +94,10 @@ function buildChart(){
       for(;col<=UNITS.length;col++) add("cell","");
     });
   });
-  $("#toggleChart").onclick=()=>{el.classList.toggle("collapsed");track("chart_toggled",{collapsed:el.classList.contains("collapsed")});$("#toggleChart").textContent=el.classList.contains("collapsed")?"Expand chart":"Collapse chart";};
+  $("#toggleChart").onclick=()=>{const c=!el.classList.contains("collapsed");setChartCollapsed(c);localStorage.setItem("spn_chart_collapsed",c?"1":"0");track("chart_toggled",{collapsed:c});};
   $("#clearEra").onclick=()=>{state.eras=[];render();};
 }
+function setChartCollapsed(c){$("#chart").classList.toggle("collapsed",c);$("#toggleChart").textContent=c?"Expand chart":"Collapse chart";}
 function eraKey(e){return `${e.cat}|${e.name}|${e.s1}|${e.s2}`;}
 function toggleEra(era,additive){
   const i=state.eras.findIndex(x=>eraKey(x)===eraKey(era));
@@ -149,7 +150,9 @@ function buildFilters(){
   $("#openDrawer").onclick=()=>{document.body.classList.add("drawer-open");track("filters_drawer_opened");};
   $("#closeDrawer").onclick=()=>{document.body.classList.remove("drawer-open");window.scrollTo({top:$("#filters").offsetTop-60>0?document.querySelector(".layout").offsetTop-8:0,behavior:"smooth"});};
   const mq=window.matchMedia("(max-width:900px)");
-  if(mq.matches && window.innerWidth<700){ $("#chart").classList.add("collapsed"); $("#toggleChart").textContent="Expand chart"; }
+  const savedCollapsed=localStorage.getItem("spn_chart_collapsed");
+  if(savedCollapsed!==null) setChartCollapsed(savedCollapsed==="1");
+  else if(mq.matches && window.innerWidth<700) setChartCollapsed(true);
   $("#modalClose").onclick=closeModal; $("#modal").onclick=e=>{if(e.target.id==="modal")closeModal();};
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 }
