@@ -105,6 +105,10 @@ window.ERAS = {
     [["Roadhouse", 2, 2, "#ffb08a", "#000"], ["Jody's house", 9, 13, "#92d050", "#000"]],
   ],
 };
+window.ERA_CATS = [
+  ["showrunners","Showrunner"],["arcs","Major arc"],["villains","Villains (big bads & mini-bosses)"],
+  ["locations","Major locations"],["homeBases","Home bases"],
+];
 window.SEASON_META = {
   1:{years:"2005–06",showrunner:"Kripke"},2:{years:"2006–07",showrunner:"Kripke"},3:{years:"2007–08",showrunner:"Kripke"},
   4:{years:"2008–09",showrunner:"Kripke"},5:{years:"2009–10",showrunner:"Kripke"},6:{years:"2010–11",showrunner:"Gamble"},

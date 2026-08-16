@@ -1,10 +1,7 @@
 (() => {
 const $ = s => document.querySelector(s);
-const SEASONS = Array.from({length:15},(_,i)=>i+1);
-const CATS = [
-  ["showrunners","Showrunner"],["arcs","Major arc"],["villains","Villains (big bads & mini-bosses)"],
-  ["locations","Major locations"],["homeBases","Home bases"],
-];
+let SEASONS = [];
+const CATS = window.ERA_CATS;
 const state = {
   seasons:new Set(), tags:new Set(), eras:[], char:"", q:"", minRating:0, sort:"air",
   hideWatched:false, onlyWatched:false,
@@ -19,6 +16,8 @@ const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">"
 // ---------- data ----------
 async function load(){
   EPS = await (await fetch("data/episodes.json")).json();
+  const maxS=Math.max(...EPS.map(e=>e.s)); SEASONS=Array.from({length:maxS},(_,i)=>i+1);
+  document.documentElement.style.setProperty("--ncols",maxS);
   try { CAST = (await (await fetch("data/cast.json")).json()); } catch { CAST = {}; }
   const perSeason = {};
   EPS.forEach(e=>{ perSeason[e.s]=Math.max(perSeason[e.s]||0,e.e); });
@@ -64,7 +63,7 @@ function buildChart(){
   SEASONS.forEach(s=>{const h=add("hdr",s);h.dataset.season=s;h.title=`Season ${s} (${SEASON_META[s].years})`;h.onclick=ev=>toggleSeason(s,ev.shiftKey);});
   CATS.forEach(([key,label])=>{
     add("grp","");
-    const rows = key==="showrunners" ? [ERAS[key]] : ERAS[key];
+    const rows = Array.isArray(ERAS[key][0][0]) ? ERAS[key] : [ERAS[key]];
     rows.forEach((row,ri)=>{
       add(ri===0?"rowlbl":"rowlbl sub", ri===0?label:"");
       let col=1;
@@ -78,7 +77,7 @@ function buildChart(){
         d.onclick=ev=>toggleEra({name,s1,s2,bg,fg,cat:label},ev.shiftKey);
         col=s2+1;
       });
-      for(;col<=15;col++) add("cell","");
+      for(;col<=SEASONS.length;col++) add("cell","");
     });
   });
   $("#toggleChart").onclick=()=>{el.classList.toggle("collapsed");track("chart_toggled",{collapsed:el.classList.contains("collapsed")});$("#toggleChart").textContent=el.classList.contains("collapsed")?"Expand chart":"Collapse chart";};
@@ -118,7 +117,7 @@ function buildFilters(){
   const tc=$("#tagChips");
   Object.entries(TAG_DEFS).forEach(([k,v])=>{const c=document.createElement("button");c.className="chip";c.textContent=v.label;c.title=v.desc||"";c.dataset.t=k;c.onclick=()=>{if(!state.tags.has(k))track("vibe_selected",{vibe:k,label:v.label});state.tags.has(k)?state.tags.delete(k):state.tags.add(k);render();};tc.appendChild(c);});
   const cs=$("#charSelect");
-  const GENERIC=/^(demon|demons|sheriff|coroner|nurse|bartender|vampire|vampires|unknown|waitress|waiter|doctor|cop|police officer|deputy|angel|angels|reaper|man|woman|girl|boy|guy|bystander|security guard|paramedic|hunter|priest|reporter|receptionist|clerk|detective|teacher|mother|father|husband|wife|kid|jogger|driver|customer|orderly|agent|soldier|witch|ghost|shapeshifter|werewolf|djinn|zombie|leviathan|crossroads demon|hostess|maid|butler|announcer|voice|narrator|young sam|young dean|dean winchester|sam winchester)$/i;
+  const GENERIC=/^(unsub|reporter|clerk|medical examiner|dispatcher|police chief|fbi agent|swat|lawyer|judge|prosecutor|attorney|technician|forensic tech|officer|police officer #\d|demon|demons|sheriff|coroner|nurse|bartender|vampire|vampires|unknown|waitress|waiter|doctor|cop|police officer|deputy|angel|angels|reaper|man|woman|girl|boy|guy|bystander|security guard|paramedic|hunter|priest|reporter|receptionist|clerk|detective|teacher|mother|father|husband|wife|kid|jogger|driver|customer|orderly|agent|soldier|witch|ghost|shapeshifter|werewolf|djinn|zombie|leviathan|crossroads demon|hostess|maid|butler|announcer|voice|narrator|young sam|young dean|dean winchester|sam winchester)$/i;
   Object.entries(CHAR_COUNT).filter(([c,n])=>n>=2&&!GENERIC.test(c)&&!/^#\d|#\d+$/.test(c)).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
     .forEach(([c,n])=>{const o=document.createElement("option");o.value=c;o.textContent=`${c} (${n})`;cs.appendChild(o);});
   cs.onchange=()=>{state.char=cs.value;if(cs.value)track("character_selected",{character:cs.value});render();};
@@ -168,7 +167,7 @@ function filtered(){
 function seasonContext(s){ // all bars active in season s
   const out=[];
   CATS.forEach(([key,label])=>{
-    const rows = key==="showrunners" ? [ERAS[key]] : ERAS[key];
+    const rows = Array.isArray(ERAS[key][0][0]) ? ERAS[key] : [ERAS[key]];
     rows.forEach(row=>row.forEach(([name,s1,s2,bg,fg])=>{ if(s>=s1&&s<=s2) out.push({name,s1,s2,bg,fg,cat:label}); }));
   });
   return out;
