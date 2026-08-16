@@ -30,3 +30,8 @@ Deploy anywhere static (Netlify, GitHub Pages, Render static site) — just uplo
 Container: `ghcr.io/jhgaylor/moose-and-squirrel` (nginx, port 8080), built by `.github/workflows/build.yml`
 on push to `main`, which then pins the new `sha-*` tag into `k8s/deployment.yaml`. home-cloud's Flux
 reconciles `k8s/` to https://supernatural.inevitable.fyi.
+
+## Analytics
+PostHog (project "supernatural.inevitable.fyi", US cloud). Autocapture is off; pageviews plus explicit events:
+`era_selected`, `season_selected`, `vibe_selected`, `character_selected`, `searched`, `sort_changed`,
+`filters_reset`, `surprise_me`, `episode_opened`, `watched_toggled`, `chart_toggled`. See `track()` in `app.js`.

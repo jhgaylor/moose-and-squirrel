@@ -13,6 +13,7 @@ let EPS=[], CAST={}, CHAR_COUNT={};
 const watched = new Set(JSON.parse(localStorage.getItem("spn_watched")||"[]"));
 const saveWatched = () => localStorage.setItem("spn_watched", JSON.stringify([...watched]));
 const code = e => `S${String(e.s).padStart(2,"0")}E${String(e.e).padStart(2,"0")}`;
+const track = (ev,props)=>{ try{ window.posthog && posthog.capture(ev,props); }catch{} };
 const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 // ---------- data ----------
@@ -80,18 +81,20 @@ function buildChart(){
       for(;col<=15;col++) add("cell","");
     });
   });
-  $("#toggleChart").onclick=()=>{el.classList.toggle("collapsed");$("#toggleChart").textContent=el.classList.contains("collapsed")?"Expand chart":"Collapse chart";};
+  $("#toggleChart").onclick=()=>{el.classList.toggle("collapsed");track("chart_toggled",{collapsed:el.classList.contains("collapsed")});$("#toggleChart").textContent=el.classList.contains("collapsed")?"Expand chart":"Collapse chart";};
   $("#clearEra").onclick=()=>{state.eras=[];render();};
 }
 function eraKey(e){return `${e.cat}|${e.name}|${e.s1}|${e.s2}`;}
 function toggleEra(era,additive){
   const i=state.eras.findIndex(x=>eraKey(x)===eraKey(era));
+  if(i<0) track("era_selected",{category:era.cat,era:era.name,season_start:era.s1,season_end:era.s2,additive});
   if(i>=0) state.eras.splice(i,1);
   else if(additive) state.eras.push(era);
   else state.eras=[era];
   render();
 }
 function toggleSeason(s,additive){
+  track("season_selected",{season:s,additive,source:"chart"});
   if(!additive && !(state.seasons.size===1&&state.seasons.has(s))){ state.seasons.clear(); state.seasons.add(s); }
   else if(state.seasons.has(s)) state.seasons.delete(s); else state.seasons.add(s);
   render();
@@ -111,22 +114,22 @@ function syncChart(){
 // ---------- filters UI ----------
 function buildFilters(){
   const sc=$("#seasonChips");
-  SEASONS.forEach(s=>{const c=document.createElement("button");c.className="chip";c.textContent=s;c.title=`Season ${s} · ${SEASON_META[s].years} · ${SEASON_META[s].showrunner}`;c.onclick=()=>{state.seasons.has(s)?state.seasons.delete(s):state.seasons.add(s);render();};c.dataset.s=s;sc.appendChild(c);});
+  SEASONS.forEach(s=>{const c=document.createElement("button");c.className="chip";c.textContent=s;c.title=`Season ${s} · ${SEASON_META[s].years} · ${SEASON_META[s].showrunner}`;c.onclick=()=>{if(!state.seasons.has(s))track("season_selected",{season:s,source:"sidebar"});state.seasons.has(s)?state.seasons.delete(s):state.seasons.add(s);render();};c.dataset.s=s;sc.appendChild(c);});
   const tc=$("#tagChips");
-  Object.entries(TAG_DEFS).forEach(([k,v])=>{const c=document.createElement("button");c.className="chip";c.textContent=v.label;c.title=v.desc||"";c.dataset.t=k;c.onclick=()=>{state.tags.has(k)?state.tags.delete(k):state.tags.add(k);render();};tc.appendChild(c);});
+  Object.entries(TAG_DEFS).forEach(([k,v])=>{const c=document.createElement("button");c.className="chip";c.textContent=v.label;c.title=v.desc||"";c.dataset.t=k;c.onclick=()=>{if(!state.tags.has(k))track("vibe_selected",{vibe:k,label:v.label});state.tags.has(k)?state.tags.delete(k):state.tags.add(k);render();};tc.appendChild(c);});
   const cs=$("#charSelect");
   const GENERIC=/^(demon|demons|sheriff|coroner|nurse|bartender|vampire|vampires|unknown|waitress|waiter|doctor|cop|police officer|deputy|angel|angels|reaper|man|woman|girl|boy|guy|bystander|security guard|paramedic|hunter|priest|reporter|receptionist|clerk|detective|teacher|mother|father|husband|wife|kid|jogger|driver|customer|orderly|agent|soldier|witch|ghost|shapeshifter|werewolf|djinn|zombie|leviathan|crossroads demon|hostess|maid|butler|announcer|voice|narrator|young sam|young dean|dean winchester|sam winchester)$/i;
   Object.entries(CHAR_COUNT).filter(([c,n])=>n>=2&&!GENERIC.test(c)&&!/^#\d|#\d+$/.test(c)).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
     .forEach(([c,n])=>{const o=document.createElement("option");o.value=c;o.textContent=`${c} (${n})`;cs.appendChild(o);});
-  cs.onchange=()=>{state.char=cs.value;render();};
-  let t; $("#search").oninput=e=>{clearTimeout(t);t=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();render();},120);};
+  cs.onchange=()=>{state.char=cs.value;if(cs.value)track("character_selected",{character:cs.value});render();};
+  let t,ts; $("#search").oninput=e=>{clearTimeout(t);t=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();render();},120);clearTimeout(ts);ts=setTimeout(()=>{if(state.q)track("searched",{query:state.q,results:filtered().length});},1200);};
   $("#minRating").oninput=e=>{state.minRating=+e.target.value;$("#minRatingOut").textContent=state.minRating?state.minRating.toFixed(1)+"+":"any";render();};
-  $("#sort").onchange=e=>{state.sort=e.target.value;render();};
+  $("#sort").onchange=e=>{state.sort=e.target.value;track("sort_changed",{sort:state.sort});render();};
   $("#hideWatched").onchange=e=>{state.hideWatched=e.target.checked;if(state.hideWatched){state.onlyWatched=false;$("#onlyWatched").checked=false;}render();};
   $("#onlyWatched").onchange=e=>{state.onlyWatched=e.target.checked;if(state.onlyWatched){state.hideWatched=false;$("#hideWatched").checked=false;}render();};
-  $("#resetAll").onclick=()=>{state.seasons.clear();state.tags.clear();state.eras=[];state.char="";state.q="";state.minRating=0;state.sort="air";state.hideWatched=false;state.onlyWatched=false;
+  $("#resetAll").onclick=()=>{track("filters_reset");state.seasons.clear();state.tags.clear();state.eras=[];state.char="";state.q="";state.minRating=0;state.sort="air";state.hideWatched=false;state.onlyWatched=false;
     $("#search").value="";$("#charSelect").value="";$("#minRating").value=0;$("#minRatingOut").textContent="any";$("#sort").value="air";$("#hideWatched").checked=false;$("#onlyWatched").checked=false;render();};
-  $("#surprise").onclick=()=>{const list=filtered();if(!list.length)return;openModal(list[Math.floor(Math.random()*list.length)]);};
+  $("#surprise").onclick=()=>{const list=filtered();if(!list.length)return;const pick=list[Math.floor(Math.random()*list.length)];track("surprise_me",{pool_size:list.length,episode:pick.code,title:pick.title});openModal(pick);};
   $("#modalClose").onclick=closeModal; $("#modal").onclick=e=>{if(e.target.id==="modal")closeModal();};
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 }
@@ -207,9 +210,10 @@ function render(){
   });
   grid.appendChild(frag);
 }
-function toggleWatched(id){ watched.has(id)?watched.delete(id):watched.add(id); saveWatched(); render(); }
+function toggleWatched(id){ const on=!watched.has(id); on?watched.add(id):watched.delete(id); const e=EPS.find(x=>x.id===id); track("watched_toggled",{watched:on,episode:e?.code,title:e?.title,season:e?.s,total_watched:watched.size}); saveWatched(); render(); }
 
 function openModal(e){
+  track("episode_opened",{episode:e.code,title:e.title,season:e.s,rating:e.rating,vibes:[...e.tags]});
   const ctx=seasonContext(e.s);
   const byCat={}; ctx.forEach(c=>{(byCat[c.cat]=byCat[c.cat]||[]).push(c);});
   const ctxHtml=Object.entries(byCat).map(([cat,items])=>`<div class="section"><h4>${esc(cat)}</h4><div class="ctx">${
