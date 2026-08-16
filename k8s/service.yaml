@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: moose-and-squirrel
+  namespace: moose-and-squirrel
+  labels:
+    app: moose-and-squirrel
+spec:
+  type: ClusterIP
+  selector:
+    app: moose-and-squirrel
+  ports:
+    - port: 80
+      targetPort: 8080

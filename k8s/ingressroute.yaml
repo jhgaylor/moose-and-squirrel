@@ -1,0 +1,38 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: moose-and-squirrel
+  namespace: moose-and-squirrel
+  labels:
+    app: moose-and-squirrel
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: "Host(`supernatural.inevitable.fyi`)"
+      kind: Rule
+      services:
+        - name: moose-and-squirrel
+          port: 80
+  tls:
+    secretName: moose-and-squirrel-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: moose-and-squirrel-http
+  namespace: moose-and-squirrel
+  labels:
+    app: moose-and-squirrel
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: "Host(`supernatural.inevitable.fyi`)"
+      kind: Rule
+      middlewares:
+        - name: redirect-https
+          namespace: default
+      services:
+        - name: moose-and-squirrel
+          port: 80
